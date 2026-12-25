@@ -2207,13 +2207,13 @@ def index():
 
             with ui.tab_panel("4").classes("items-center").style("height: 210px;"):
                 with ui.row():
-                    ui.color_input(label=t("main.color.time"), value="#9BA89A", on_change=lambda: base_config.save(config), preview=config["color"]["time_color"]).style(f"width: 120px").bind_value(config["color"], "time_color")  # pyright: ignore[reportIndexIssue, reportArgumentType]
-                    ui.color_input(label=t("main.color.btn"), value="#7A8FA0", on_change=lambda: base_config.save(config), preview=config["color"]["btn_color"]).style(f"width: 120px").bind_value(config["color"], "btn_color")  # pyright: ignore[reportIndexIssue, reportArgumentType]
-                    ui.color_input(label=t("main.color.bg"), value="#FCFCFA", on_change=lambda: base_config.save(config), preview=config["color"]["bg_color"]).style(f"width: 120px").bind_value(config["color"], "bg_color")  # pyright: ignore[reportIndexIssue, reportArgumentType]
+                    ui.color_input(label=t("main.color.time"), value="#9BA89A", on_change=lambda: base_config.save(config), preview=True).style(f"width: 120px").bind_value(config["color"], "time_color")  # pyright: ignore[reportIndexIssue]
+                    ui.color_input(label=t("main.color.btn"), value="#7A8FA0", on_change=lambda: base_config.save(config), preview=True).style(f"width: 120px").bind_value(config["color"], "btn_color")  # pyright: ignore[reportIndexIssue]
+                    ui.color_input(label=t("main.color.bg"), value="#FCFCFA", on_change=lambda: base_config.save(config), preview=True).style(f"width: 120px").bind_value(config["color"], "bg_color")  # pyright: ignore[reportIndexIssue]
 
                 with ui.row():
-                    ui.color_input(label=t("main.color.main_text"), value="#000000", on_change=lambda: base_config.save(config), preview=config["color"]["main_text_color"]).style(f"width: 140px").bind_value(config["color"], "main_text_color")  # pyright: ignore[reportIndexIssue, reportArgumentType]
-                    ui.color_input(label=t("main.color.sub_text"), value="#4A4A4A", on_change=lambda: base_config.save(config), preview=config["color"]["text_color"]).style(f"width: 140px").bind_value(config["color"], "text_color")  # pyright: ignore[reportIndexIssue, reportArgumentType]
+                    ui.color_input(label=t("main.color.main_text"), value="#000000", on_change=lambda: base_config.save(config), preview=True).style(f"width: 140px").bind_value(config["color"], "main_text_color")  # pyright: ignore[reportIndexIssue]
+                    ui.color_input(label=t("main.color.sub_text"), value="#4A4A4A", on_change=lambda: base_config.save(config), preview=True).style(f"width: 140px").bind_value(config["color"], "text_color")  # pyright: ignore[reportIndexIssue]
 
             with ui.tab_panel("5").classes("items-center").style("height: 210px;"):
                 with ui.row():
