@@ -250,8 +250,8 @@ def capture_language() -> str | None:
 
     return None if not lang or lang == "auto" else lang
 
-host = config["general"]["host"]  # type: ignore[index]
-port = config["general"]["port"]  # type: ignore[index]
+host = str(config["general"]["host"])  # type: ignore[index]
+port = int(config["general"]["port"])  # type: ignore[index]
 btn_color = config["color"]["btn_color"]  # type: ignore[index]
 bg_color = config["color"]["bg_color"]  # type: ignore[index]
 
