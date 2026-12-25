@@ -109,9 +109,11 @@ def _load_img_cache() -> dict:
 
 
 def _save_img_cache(cache: dict) -> None:
-    """写入头像缓存"""
-    with open(IMG_CACHE_FILE, "w", encoding="utf-8") as f:
+    """写入头像缓存（原子写：先写临时文件再替换，避免构建读到半截 JSON）"""
+    tmp = f"{IMG_CACHE_FILE}.tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
         json.dump(cache, f, ensure_ascii=False, indent=4)
+    os.replace(tmp, IMG_CACHE_FILE)
 
 
 # GET方式请求B站图片数据并转换为base64

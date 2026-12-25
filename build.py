@@ -117,7 +117,7 @@ def upload(localfile, file_path, version="v1"):
     """上传单个文件到七牛云。失败只打印日志，不中断构建。"""
     try:
         Auth, etag, put_file = _qiniu_client()
-        data = _env_data()
+        data = _env_data(need_qiniu=True)
         q = Auth(data["qiniu_access_key"], data["qiniu_secret_key"])
         token = q.upload_token(data["bucket_name"], file_path, 3600)
         ret, _ = put_file(token, file_path, localfile, version=version)
@@ -154,27 +154,25 @@ def compress(folder, output=None, parent=False):
     return True
 
 
-def _env_data() -> dict:
-    """读取 env.py 的 get_key()，缺字段时给出可操作的提示。"""
+def _env_data(need_qiniu: bool = False) -> dict:
+    """读取 env.py 的 get_key()；need_qiniu=True 时才要求七牛云字段齐全。"""
     try:
         import env
     except ImportError as e:
         raise RuntimeError(f"未找到 env.py：{e}") from e
 
     data = env.get_key()
-    for key in ("qiniu_access_key", "qiniu_secret_key", "bucket_name"):
-        if not data.get(key):
-            raise RuntimeError(f"env.py 的 get_key() 缺少字段：{key}")
+    if need_qiniu:
+        for key in ("qiniu_access_key", "qiniu_secret_key", "bucket_name"):
+            if not data.get(key):
+                raise RuntimeError(f"env.py 的 get_key() 缺少字段：{key}")
     return data
 
 
-def _verify_start_exe():
-    exe = Path("dist", "start.exe")
-    if not exe.exists():
-        raise FileNotFoundError(
-            f"未找到 Nuitka 编译产物 {exe}，请检查上方 Nuitka 日志是否编译失败"
-        )
-    print(f"Nuitka 产物确认存在：{exe}")
+def _verify_exe(path: Path, hint: str):
+    if not path.exists():
+        raise FileNotFoundError(f"未找到编译产物 {path}，请检查上方构建日志（{hint}）")
+    print(f"编译产物确认存在：{path}")
 
 
 def build(qiniu_status: str = "y", manager: str = "uv", nuitka: str = "n", upload_status: str = "y"):
@@ -185,8 +183,6 @@ def build(qiniu_status: str = "y", manager: str = "uv", nuitka: str = "n", uploa
     nuitka: y 用 Nuitka 编译，n 用 PyInstaller
     upload_status: 是否 scp 上传服务器，y/n
     """
-    env_data = _env_data()
-
     version = create_version(True)
     product_version = create_product_version()
 
@@ -219,7 +215,7 @@ def build(qiniu_status: str = "y", manager: str = "uv", nuitka: str = "n", uploa
         start_time = time.time()
         subprocess.run(cmd, check=True)
         print(f"Nuitka编译完成，耗时{time.time() - start_time:.2f}秒")
-        _verify_start_exe()
+        _verify_exe(Path("dist", "start.exe"), "Nuitka 编译失败")
         shutil.copy(Path("dist", "start.exe"), Path("dist", "start", "start.exe"))
     else:
         cmd = (
@@ -228,6 +224,7 @@ def build(qiniu_status: str = "y", manager: str = "uv", nuitka: str = "n", uploa
             else [manager, "run", "package.py"]
         ) + ["--name", "start", "--windowed", "--icon", "static/logo.ico", "main.py"]
         subprocess.run(cmd, check=True)
+        _verify_exe(Path("dist", "start", "start.exe"), "PyInstaller 打包失败")
 
     # 运行期资源
     shutil.copy("check_runtime.ps1", Path("dist", "start", "check_runtime.ps1"))
@@ -250,8 +247,12 @@ def build(qiniu_status: str = "y", manager: str = "uv", nuitka: str = "n", uploa
     if compress(Path("dist", "start"), Path("dist", "bili_travail.zip")):
         shutil.copy(Path("dist", "bili_travail.zip"), Path("dist", f"B站加班姬_{version}.zip"))
 
-    # 更新包：包一层 start/，服务端解压后落到同名目录
+    # 更新包：整体放进 update/ 目录，服务端 robocopy update ./ 覆盖安装。
+    # 先清掉上次中断可能残留的 dist/update，否则 copytree 会 FileExistsError。
+    shutil.rmtree(Path("dist", "update"), ignore_errors=True)
     shutil.copytree(Path("dist", "start"), Path("dist", "update"))
+    # 更新包里不能带头像缓存：用户本地已缓存的头像会被构建时的快照覆盖掉
+    (Path("dist", "update", "data", "bili_img.json")).unlink(missing_ok=True)
     if compress(Path("dist", "update"), Path("dist", f"{version}.zip"), True):
         shutil.copy(Path("dist", f"{version}.zip"), Path("dist", "update.zip"))
     shutil.rmtree(Path("dist", "update"))
@@ -264,6 +265,7 @@ def build(qiniu_status: str = "y", manager: str = "uv", nuitka: str = "n", uploa
         upload(Path("dist", f"{version}.sha256"), f"bili_travail/update/{version}.sha256", "v1")
 
     if upload_status in ("y", ""):
+        env_data = _env_data()
         # 上传失败一律中断：服务器没收到更新包就不该继续发布 Release。
         failed = []
         if scp_upload(
@@ -299,11 +301,13 @@ def create_version(full: bool = False):
     with open("version.json", "w", encoding="utf-8") as f:
         json.dump(version_info, f, ensure_ascii=False, indent=4)
 
-    with open("env.py", "r", encoding="utf-8") as f:
-        content = f.read()
-    content = re.sub(r'"version": *"[^"]*"', f'"version": "{version}"', content)
-    with open("env.py", "w", encoding="utf-8") as f:
-        f.write(content)
+    # env.py 可能尚不存在（首次构建由 no_env 创建），此时只写 version.json
+    if Path("env.py").exists():
+        with open("env.py", "r", encoding="utf-8") as f:
+            content = f.read()
+        content = re.sub(r'"version": *"[^"]*"', f'"version": "{version}"', content)
+        with open("env.py", "w", encoding="utf-8") as f:
+            f.write(content)
 
     return version_info["version"] if full else version
 
@@ -318,6 +322,7 @@ def create_env_file(key_id, key_secret, app_id):
     version = create_version()
     access_key = input("请输入七牛云ACCESS_KEY：")
     secret_key = input("请输入七牛云SECRET_KEY：")
+    bucket_name = input("请输入七牛云存储空间名（bucket）：")
     scp_url = input("请输入SCP服务器URL（例：user@host:/path/），留空为无需上传：")
     version_url = input("请输入版本信息SCP服务器URL（例：user@host:/path/），留空为无需推送：")
 
@@ -330,6 +335,7 @@ def create_env_file(key_id, key_secret, app_id):
         "APP_ID": {app_id},
         "qiniu_access_key": "{access_key}",
         "qiniu_secret_key": "{secret_key}",
+        "bucket_name": "{bucket_name}",
         "scp_url": "{scp_url}",
         "version_url": "{version_url}",
         "version": "{version}"
@@ -346,12 +352,17 @@ def no_env(qiniu_status: str = "y", manager: str = "uv", nuitka: str = "n", uplo
 
 
 def _ask(prompt: str, default: bool) -> bool:
-    """y/n 问答，空输入取默认值。"""
+    """y/n 问答，空输入取默认值；无法识别的输入重新询问。"""
     suffix = "y" if default else "n"
-    answer = input(f"{prompt}(y/n), 默认为{suffix}：").strip().lower()
-    if not answer:
-        return default
-    return answer == "y"
+    while True:
+        answer = input(f"{prompt}(y/n), 默认为{suffix}：").strip().lower()
+        if not answer:
+            return default
+        if answer in ("y", "yes"):
+            return True
+        if answer in ("n", "no"):
+            return False
+        print("输入无效，请输入 y 或 n")
 
 
 def run():
