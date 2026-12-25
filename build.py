@@ -264,11 +264,13 @@ def build(qiniu_status: str ='y', manager: str = "uv", nuitka: str ='n', upload_
                     *nuitka_perf_flags, nuitka_download_flag,
                     "--windows-icon-from-ico=static/logo.ico", main_py,
                     "--include-package=nicegui", "--include-package-data=nicegui",
+                    "--include-module=_nicegui_worker",
+                    "--include-package=meteorjson",
                     "--include-package-data=webview",
                     "--windows-console-mode=disable", "--windows-uac-admin",
                     "--product-name=B站加班姬", f"--product-version={product_version}",
                     "--copyright=Nya-WSL",
-                    "--output-dir=dist", "--output-filename=start.exe",
+                    "--output-dir=dist", "--output-filename=start.exe", "--show-progress"
                 ],
                 check=True,
             )
@@ -292,11 +294,13 @@ def build(qiniu_status: str ='y', manager: str = "uv", nuitka: str ='n', upload_
                     *nuitka_perf_flags, nuitka_download_flag,
                     "--windows-icon-from-ico=static/logo.ico", main_py,
                     "--include-package=nicegui", "--include-package-data=nicegui",
+                    "--include-module=_nicegui_worker",
+                    "--include-package=meteorjson",
                     "--include-package-data=webview",
                     "--windows-console-mode=disable",
                     "--product-name=B站加班姬", f"--product-version={product_version}",
                     "--copyright=Nya-WSL",
-                    "--output-dir=dist", "--output-filename=start.exe",
+                    "--output-dir=dist", "--output-filename=start.exe", "--show-progress"
                 ],
                 check=True,
             )
