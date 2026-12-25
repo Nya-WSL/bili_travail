@@ -1,5 +1,5 @@
 import os
-import orjson
+import meteorjson as orjson
 import asyncio
 import aiohttp
 import traceback

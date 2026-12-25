@@ -1,6 +1,6 @@
 import os
 import re
-import orjson
+import meteorjson as orjson
 import datetime
 import itertools
 

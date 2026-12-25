@@ -57,7 +57,7 @@ from pages import count, about, capture_cd
 from blivedm import blivedm
 
 # Third Party Packages
-import orjson
+import meteorjson as orjson
 import shutil
 import random
 import psutil

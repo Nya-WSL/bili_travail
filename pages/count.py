@@ -1,4 +1,4 @@
-import orjson
+import meteorjson as orjson
 
 from nicegui import ui
 from libs import log
