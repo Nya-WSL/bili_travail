@@ -82,15 +82,6 @@ from packaging import version as pack_version
 from nicegui import __version__ as gui_version
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 
-# 打包版（Nuitka --windows-console-mode=disable）是没有控制台的 GUI 进程，sys.stdout/sys.stderr 为 None。
-# nicegui 关闭流程的最后几步是 sys.stdout.flush() → os._exit(0)，在 None 上 flush 会抛 AttributeError；
-# 该异常位于 daemon 线程、stderr 同为 None，traceback 无处输出，于是进程永远走不到 os._exit(0)——
-# 表现为关闭窗口后进程驻留、端口不释放，日志里也没有任何线索。补上可用的流，保证收尾流程能走完。
-if sys.stdout is None:
-    sys.stdout = open(os.devnull, "w", encoding="utf-8")
-if sys.stderr is None:
-    sys.stderr = open(os.devnull, "w", encoding="utf-8")
-
 ver_strftime = env.get_key().get("version", datetime.datetime.now(ZoneInfo("Asia/Shanghai")).strftime("%y%m%d%H%M"))
 version = f"{base_ver.base_version}.{ver_strftime}"
 
