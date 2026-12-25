@@ -187,14 +187,14 @@ def build(qiniu_status: str = "y", manager: str = "uv", nuitka: str = "n", uploa
     product_version = create_product_version()
 
     # Nuitka 分支只清理 dist/start（保留 .nuitka-cache 与上一次的 zip）；
-    # PyInstaller 分支清理 build/dist 全部产物。
+    # PyInstaller 分支清理 build/dist 全部产物，dist/start 由 PyInstaller 自己创建
+    # （这里不能提前 mkdir，否则非交互环境下 PyInstaller 会以「输出目录非空」直接退出）。
     if nuitka == "y":
         shutil.rmtree(Path("dist", "start"), ignore_errors=True)
+        Path("dist", "start").mkdir(parents=True, exist_ok=True)
     else:
         for directory in ("build", "dist"):
             shutil.rmtree(Path(directory), ignore_errors=True)
-
-    Path("dist", "start").mkdir(parents=True, exist_ok=True)
 
     # 缓存目录：本地未设置时用仓库根的 .nuitka-cache（CI 同路径）。
     # 不放 dist 下——PyInstaller 分支会 rmtree('dist') 连缓存一起删掉。
