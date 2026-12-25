@@ -2,11 +2,12 @@ import argparse
 import os
 import platform
 import subprocess
+import sys
 from pathlib import Path
 
 import nicegui
 
-def main() -> None:
+def main() -> int:
     parser = argparse.ArgumentParser(formatter_class=argparse.RawTextHelpFormatter)
     parser.add_argument('--name', type=str, default='Your App Name', help='Name of your app.')
     parser.add_argument('--windowed', action='store_true', default=False, help=(
@@ -41,9 +42,9 @@ def main() -> None:
     print('PyInstaller command:')
     print(' ', ' '.join(command))
     if args.dry_run:
-        return
+        return 0
 
-    subprocess.call(command)
+    return subprocess.call(command)
 
 if __name__ == '__main__':
-    main()
+    sys.exit(main())

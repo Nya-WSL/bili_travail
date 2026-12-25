@@ -1,3 +1,9 @@
+# [project] 只是元数据；Nuitka --project 需要一个能导出入口点的构建后端。
+# setuptools 是唯一在 .venv 里可用的选项（无 poetry-core / uv_build）。
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "bili-travail"
 version = "2.42"
@@ -11,8 +17,10 @@ dependencies = [
     "brotli>=1.2.0",
     "icmplib>=3.0.4",
     "loguru>=0.7.3",
-    "nicegui==3.17.1",
-    "nuitka>=4.0.7",
+    "meteorjson[orjson]>=3.13.0",
+    "nicegui==4.2.0",
+    "nuitka>=4.4.4",
+    "packaging>=24.0",
     "pillow>=12.2.0",
     "psutil>=7.2.2",
     "pure-protobuf>=3.1.5",
@@ -29,12 +37,17 @@ dev = [
     "icecream>=2.2.0",
     "pyinstaller>=6.19.0",
     "qiniu>=7.17.0",
+    # Nuitka --project 需要能跑 setuptools 后端：build + wheel 提供
+    # `python -m build` 与 wheel.bdist_wheel，setuptools 提供 build_meta。
+    "build>=1.2.0",
+    "setuptools>=61",
+    "wheel>=0.45.0",
 ]
 server = [
     "uvicorn (>=0.38.0,<1.0.0)",
     "fastapi (>=0.115.11,<1.0.0)",
     "aiohttp (>=3.13.2,<4.0.0)",
-    "orjson (>=3.11.5,<4.0.0)",
+    "meteorjson[orjson]>=3.13.0",
     "aiodns (>=3.6.1)",
     "minio>=7.2.20",
     "packaging>=24.0",
@@ -43,3 +56,34 @@ server = [
 [[tool.uv.index]]
 url = "https://mirrors.ustc.edu.cn/pypi/simple"
 default = true
+
+# setuptools 后端：scripts 导出 --main，py-modules 让 build.run 不再报
+# "No modules or packages specified"。libs/pages/server/blivedm 是 namespace
+# 包，不在这里声明，靠编译期的隐式 follow 导入带进来（勿改回 --include-package，
+# 会与 webview 插件冲突，见 build.py 注释）。
+[tool.setuptools]
+py-modules = ["main", "version"]
+script-files = ["main.py"]
+
+# Nuitka --project：这些原本硬编码在 build.py 的编译参数全部搬到这里。
+# 注意：main 由 setuptools 的 script-files 导出，这里不能再写 main（否则
+# OptionParsing 会报 entry points must come from the project configuration）。
+[tool.nuitka]
+# 性能和下载
+lto = "no"
+assume-yes-for-downloads = true
+# 平台与图标
+msvc = "latest"
+windows-icon-from-ico = "static/logo.ico"
+windows-console-mode = "disable"
+windows-uac-admin = true
+# 元数据（product-version 每次构建都不同，仍由 build.py 传）
+product-name = "B站加班姬"
+copyright = "Nya-WSL"
+# 打包数据与依赖跟随
+include-package = ["nicegui", "meteorjson"]
+include-package-data = ["nicegui", "webview"]
+# 输出
+output-dir = "dist"
+output-filename = "start.exe"
+show-progress = true

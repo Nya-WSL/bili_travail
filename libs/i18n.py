@@ -3,7 +3,7 @@ import locale as _locale
 import unicodedata
 from pathlib import Path
 
-import orjson
+import meteorjson as orjson
 
 from .log import logger
 

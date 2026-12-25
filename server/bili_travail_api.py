@@ -5,7 +5,7 @@
 import os
 import uvicorn
 import aiohttp
-import orjson
+import meteorjson as orjson
 import traceback
 
 from typing import List, Literal
