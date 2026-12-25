@@ -165,6 +165,14 @@ cython_debug/
 *.png
 *.zip
 
+# Nuitka --project 的中间产物以项目名命名（bili-travail.onefile-build / .dist）
+*.onefile-build/
+*.dist/
+*.build/
+
+# Nuitka 编译缓存（build.py 默认 NUITKA_CACHE_DIR=.nuitka-cache，CI 同路径）
+.nuitka-cache/
+
 # 豁免构建/运行时必需的资源 png（build.py 需拷贝进安装包与 zip），
 # 否则 CI fresh checkout 会因这些文件未被跟踪而构建失败
 !data/*.png

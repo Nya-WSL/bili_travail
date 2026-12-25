@@ -235,16 +235,16 @@ def build(qiniu_status: str ='y', manager: str = "uv", nuitka: str ='n', upload_
     if nuitka == 'y':
         os.makedirs(Path("dist", "start"), exist_ok=True)
 
-    # --assume-yes-for-downloads：CI 为非交互环境，Nuitka 在 Windows --onefile 模式需要
-    # Dependency Walker，此参数让它自动同意下载并缓存，避免交互式提示默认选 no 导致编译失败
-    nuitka_download_flag = "--assume-yes-for-downloads"
-
-    # 实现跨构建复用；本地若未设置则默认到 dist/nuitka-cache 启用缓存。
-    nuitka_cache_dir = os.environ.get("NUITKA_CACHE_DIR", "dist/nuitka-cache")
+    # 实现跨构建复用；本地若未设置则默认到仓库根的 .nuitka-cache（CI 同路径），
+    # 不放 dist 下：PyInstaller 分支会 rmtree('dist')，会把 Nuitka 缓存一起删掉。
+    nuitka_cache_dir = os.environ.get("NUITKA_CACHE_DIR", ".nuitka-cache")
     os.environ["NUITKA_CACHE_DIR"] = nuitka_cache_dir
-    # 用列表而不是拼成一整条命令字符串：参数由调用方逐个给出，
-    # 不会因为参数里含空格/引号/前缀 - 而被二次解析（下面统一用 *nuitka_perf_flags 展开）
-    nuitka_perf_flags = [f"--jobs={os.cpu_count()}", "--lto=no"]
+    # 编译参数（图标、产品名、include-package、output-dir/filename 等）已迁到
+    # pyproject.toml 的 [tool.nuitka]，由 --project 读取；这里只传每次构建会变的
+    # product-version。--mode=onefile 是 --project 的硬性要求。
+    nuitka_project_flags = [
+        "--project", "--mode=onefile", f"--product-version={product_version}",
+    ]
 
     # 不要给 Nuitka 传 --include-package=webview：Nuitka 内置的 pywebview 插件
     # （isAlwaysEnabled）会自行决定 webview.platforms.* 里哪些平台模块要纳入，若再用
@@ -258,20 +258,7 @@ def build(qiniu_status: str ='y', manager: str = "uv", nuitka: str ='n', upload_
         if nuitka == 'y':
             start_time = time.time()
             subprocess.run(
-                [
-                    "poetry", "run", "python", "-m", "nuitka",
-                    "--onefile", "--msvc=latest",
-                    *nuitka_perf_flags, nuitka_download_flag,
-                    "--windows-icon-from-ico=static/logo.ico", main_py,
-                    "--include-package=nicegui", "--include-package-data=nicegui",
-                    "--include-module=_nicegui_worker",
-                    "--include-package=meteorjson",
-                    "--include-package-data=webview",
-                    "--windows-console-mode=disable", "--windows-uac-admin",
-                    "--product-name=B站加班姬", f"--product-version={product_version}",
-                    "--copyright=Nya-WSL",
-                    "--output-dir=dist", "--output-filename=start.exe", "--show-progress"
-                ],
+                ["poetry", "run", "python", "-m", "nuitka", *nuitka_project_flags],
                 check=True,
             )
             end_time = time.time()
@@ -280,28 +267,25 @@ def build(qiniu_status: str ='y', manager: str = "uv", nuitka: str ='n', upload_
             shutil.copy(Path("dist", "start.exe"), Path("dist", "start", "start.exe"))
         else:
             subprocess.run(
-                ["poetry", "run", "python", "package.py", "--name", "start", "--windowed",
-                 "--icon", "static/logo.ico", main_py],
+                [
+                    "poetry",
+                    "run",
+                    "python",
+                    "package.py",
+                    "--name",
+                    "start",
+                    "--windowed",
+                    "--icon",
+                    "static/logo.ico",
+                    main_py,
+                ],
                 check=True,
             )
     elif manager == "uv":
         if nuitka == 'y':
             start_time = time.time()
             subprocess.run(
-                [
-                    "uv", "run", "nuitka",
-                    "--onefile", "--msvc=latest",
-                    *nuitka_perf_flags, nuitka_download_flag,
-                    "--windows-icon-from-ico=static/logo.ico", main_py,
-                    "--include-package=nicegui", "--include-package-data=nicegui",
-                    "--include-module=_nicegui_worker",
-                    "--include-package=meteorjson",
-                    "--include-package-data=webview",
-                    "--windows-console-mode=disable",
-                    "--product-name=B站加班姬", f"--product-version={product_version}",
-                    "--copyright=Nya-WSL",
-                    "--output-dir=dist", "--output-filename=start.exe", "--show-progress"
-                ],
+                ["uv", "run", "nuitka", *nuitka_project_flags],
                 check=True,
             )
             end_time = time.time()
@@ -310,8 +294,17 @@ def build(qiniu_status: str ='y', manager: str = "uv", nuitka: str ='n', upload_
             shutil.copy(Path("dist", "start.exe"), Path("dist", "start", "start.exe"))
         else:
             subprocess.run(
-                ["uv", "run", "package.py", "--name", "start", "--windowed",
-                 "--icon", "static/logo.ico", main_py],
+                [
+                    "uv",
+                    "run",
+                    "package.py",
+                    "--name",
+                    "start",
+                    "--windowed",
+                    "--icon",
+                    "static/logo.ico",
+                    main_py,
+                ],
                 check=True,
             )
 
