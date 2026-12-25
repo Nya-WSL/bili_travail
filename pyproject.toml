@@ -13,7 +13,7 @@ dependencies = [
     "loguru>=0.7.3",
     "meteorjson[orjson]>=3.13.0",
     "nicegui==4.2.0",
-    "nuitka>=4.0.7",
+    "nuitka>=4.4.4",
     "packaging>=24.0",
     "pillow>=12.2.0",
     "psutil>=7.2.2",
